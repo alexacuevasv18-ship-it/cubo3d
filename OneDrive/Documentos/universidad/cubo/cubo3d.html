@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Cubo 3D Simulado con Transformaciones</title>
+  <style>
+    canvas {
+      background: #111;
+      display: block;
+      margin: 0 auto;
+      border: 1px solid #444;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" width="600" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Define los 8 vértices del cubo en coordenadas 3D
+    const vertices = [
+      {x: -1, y: -1, z: -1},
+      {x:  1, y: -1, z: -1},
+      {x:  1, y:  1, z: -1},
+      {x: -1, y:  1, z: -1},
+      {x: -1, y: -1, z:  1},
+      {x:  1, y: -1, z:  1},
+      {x:  1, y:  1, z:  1},
+      {x: -1, y:  1, z:  1},
+    ];
+
+    // Define las aristas del cubo (pares de índices en el array de vértices)
+    const edges = [
+      [0,1], [1,2], [2,3], [3,0], // cara trasera
+      [4,5], [5,6], [6,7], [7,4], // cara delantera
+      [0,4], [1,5], [2,6], [3,7]  // conexiones entre caras
+    ];
+
+    // Proyección 3D -> 2D con perspectiva simple
+    function project3D(x, y, z) {
+      const scale = 500 / (z + 5); // z+5 para evitar división por cero y simular profundidad
+      return {
+        x: x * scale + canvas.width / 2,
+        y: y * scale + canvas.height / 2
+      };
+    }
+
+    // Rotar alrededor del eje Y
+    function rotateY(vertex, angle) {
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      return {
+        x: vertex.x * cos - vertex.z * sin,
+        y: vertex.y,
+        z: vertex.x * sin + vertex.z * cos
+      };
+    }
+
+    // Escalado uniforme
+    function scale(vertex, factor) {
+      return {
+        x: vertex.x * factor,
+        y: vertex.y * factor,
+        z: vertex.z * factor
+      };
+    }
+
+    // Traslación en el espacio 3D
+    function translate(vertex, dx, dy, dz) {
+      return {
+        x: vertex.x + dx,
+        y: vertex.y + dy,
+        z: vertex.z + dz
+      };
+    }
+
+    // Dibuja el cubo transformado
+    function drawCube(angle, scaleFactor, translation) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#0ff";
+      ctx.lineWidth = 2;
+
+      // Aplica transformaciones a todos los vértices
+      const transformed = vertices.map(v =>
+        translate(
+          scale(
+            rotateY(v, angle),
+            scaleFactor
+          ),
+          translation.x,
+          translation.y,
+          translation.z
+        )
+      );
+
+      // Proyecta los vértices a 2D
+      const projected = transformed.map(v => project3D(v.x, v.y, v.z));
+
+      // Dibuja las aristas
+      edges.forEach(([start, end]) => {
+        const p1 = projected[start];
+        const p2 = projected[end];
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      });
+    }
+
+    // Animación
+    let angle = 0;
+    function animate() {
+      angle += 0.01; // Incremento del ángulo de rotación
+      drawCube(angle, 1.5, {x: 0, y: 0, z: 0}); // Escala 1.5, sin traslación
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
